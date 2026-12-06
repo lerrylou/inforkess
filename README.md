@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/rsvmusabb/inforkess/actions/workflows/ci.yml/badge.svg)](https://github.com/rsvmusabb/inforkess/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-0F766E.svg)](CHANGELOG.md)
+[![Version 0.5.0](https://img.shields.io/badge/version-0.5.0-0F766E.svg)](CHANGELOG.md)
 
 Aplikasi pengolahan data kesehatan Kelompok 1, mata kuliah Informatika
 Kesehatan (AK045238, Bu Emellika Rahmayana, kelas 2IA13 Gunadarma).
@@ -78,8 +78,11 @@ batang per provinsi.
 12. Modelling: alur ETL 5 tahap yang bisa diklik dan disimulasikan, ERD
     dari dataset aktif, dan toggle aturan validasi yang menghitung ulang
     total dan skor saat diubah.
-13. Visualisasi 3D: batang Three.js per provinsi, bisa diputar, di-zoom,
-    dan di-hover untuk tooltip, lengkap dengan daftar peringkat.
+13. Visualisasi 3D: batang RoundedBox ber-bevel di panggung studio
+    (diadaptasi dari file kiriman Mas, data live dari data bersih aktif,
+    bukan hardcode), dinding skala, label angka terproyeksi, tooltip
+    raycast, peringkat klik-sorot dengan tween kamera, susunan
+    klaster/baris, dan kartu ringkasan.
 
 Catatan jujur: Dashboard M14 di atas adalah dashboard interaktif di
 dalam aplikasi ini, bukan file Power BI (.pbix). File .pbix tidak bisa
@@ -221,7 +224,7 @@ domain, dan belum disiapkan di sini.
 
 - `GET /` — halaman aplikasi
 - `GET /static/three.min.js` — pustaka Three.js (cache immutable)
-- `GET /health` — `{"status": "ok", "versi": "0.4.0"}`
+- `GET /health` — `{"status": "ok", "versi": "0.5.0"}`
 - `GET /api/contoh/asli` dan `GET /api/contoh/dummy` — unduh CSV contoh
 - `POST /api/periksa-csv` — body CSV mentah, balasan JSON laporan + baris
 - `POST /api/periksa` — multipart field `file` (CSV atau XLSX)

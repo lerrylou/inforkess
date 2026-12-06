@@ -3,6 +3,35 @@
 Semua perubahan penting di repo ini dicatat di sini. Formatnya mengikuti
 [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [0.5.0] - 2026-12-07
+
+### Diubah
+
+- Visualisasi 3D ditulis ulang mengikuti file kiriman Mas
+  (`dashboard_informatika_kesehatan_pemodelan_3d.html`): batang RoundedBox
+  (ber-bevel, plinth, cap akrilik, cincin sorot), panggung studio
+  (lempeng, grid dua resolusi, bingkai), dinding skala belakang dengan
+  label angka, label angka terproyeksi di puncak batang, tooltip raycast
+  yang kaya (peringkat, pangsa, baris, rata-rata), peringkat klik-sorot
+  dengan tween kamera (batang lain meredup), animasi masuk bertingkat,
+  susunan klaster/baris, kartu ringkasan (Total Jumlah SDM, Rata-rata SDM
+  per baris), dan toggle dinding skala + bayangan.
+- Orbit kamera kini memakai damping (target theta/phi/radius diinterpolasi
+  tiap frame), menggantikan putar langsung tanpa peredam.
+
+### Diperbaiki / dibuang dari file kiriman
+
+- Data hardcode file kiriman DIBUANG (tema Kelompok 2/3, dummy 500 baris
+  karangan): semua angka 3D kini dihitung live dari data bersih aktif
+  lewat `agregat()` — dummy 348 baris mentah / 325 bersih total 6.705,
+  asli 342 baris total 7.037.
+- Dependensi CDN DIBUANG (Tailwind, Google Fonts, Three.js 0.160.0 via
+  unpkg): tetap memakai `three.min.js` r186 lokal, muat malas, cache
+  immutable; CSS tetap token aplikasi (navy `#1F3864`, teal `#0F766E`).
+- File kiriman adalah dashboard mandiri: TIDAK menggantikan aplikasi,
+  hanya mesin 3D-nya yang diporting ke layar Visualisasi 3D yang sudah
+  ada. Semua fitur v0.4.0 dipertahankan.
+
 ## [0.4.0] - 2026-12-07
 
 ### Ditambahkan

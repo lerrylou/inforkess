@@ -385,7 +385,8 @@
       @media (max-width: 1020px) { .viz3d-layout { grid-template-columns: 1fr; } }
       .canvas-box {
         position: relative; border: 1px solid var(--line); border-radius: var(--radius);
-        background: #F4F7FA; overflow: hidden; min-height: 420px;
+        background: radial-gradient(110% 78% at 50% 18%, #ffffff 0%, #f1f5f9 56%, #e2e8f0 100%);
+        overflow: hidden; min-height: 420px;
       }
       .canvas-box canvas { display: block; width: 100%; height: 460px; touch-action: none; cursor: grab; }
       .canvas-box canvas:active { cursor: grabbing; }
@@ -400,14 +401,51 @@
         position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted);
         background: rgba(255,255,255,.88); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px;
       }
+      .viz-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+      .bar-label-3d {
+        position: absolute; transform: translate(-50%, -100%); pointer-events: none; z-index: 10;
+        transition: opacity .18s ease; will-change: left, top, opacity;
+        display: flex; align-items: center; gap: 5px; white-space: nowrap;
+        background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 6px;
+        padding: 2px 7px; font-size: 11.5px; font-weight: 700; color: #16294B;
+        font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(15,23,42,.10);
+      }
+      .bar-label-3d .bl-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+      .bar-name-3d {
+        position: absolute; transform: translate(-50%, 0); pointer-events: none; z-index: 9;
+        font-size: 11px; font-weight: 600; color: #475569; white-space: nowrap;
+        text-shadow: 0 1px 2px rgba(255,255,255,.9);
+      }
+      .scale-tick-label {
+        position: absolute; transform: translate(-100%, -50%); pointer-events: none;
+        font-size: 10.5px; font-weight: 600; color: #64748b; z-index: 5;
+        font-variant-numeric: tabular-nums;
+      }
+      .viz-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+      .viz-stat { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+      .viz-stat .vs-num { font-size: 20px; font-weight: 800; color: var(--navy-ink); font-variant-numeric: tabular-nums; }
+      .viz-stat .vs-lab { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+      .viz-highlight {
+        display: flex; align-items: center; gap: 8px; background: #fff;
+        border: 1px solid var(--navy); border-radius: 8px; padding: 7px 12px;
+        margin-bottom: 12px; font-size: 13.5px; font-weight: 600;
+      }
+      .viz-highlight .vh-dot { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+      .viz-highlight button { margin-left: auto; }
       .rank-list { list-style: none; margin: 0; padding: 0; }
       .rank-list li { margin-bottom: 4px; }
       .rank-btn {
-        width: 100%; display: flex; align-items: center; gap: 9px; text-align: left; cursor: pointer;
+        width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+        text-align: left; cursor: pointer;
         border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 11px; min-height: 2.5rem;
+        transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background-color .2s ease;
       }
-      .rank-btn:hover { border-color: #9FB3C8; }
+      .rank-btn:hover { border-color: #9FB3C8; transform: translateY(-1px); box-shadow: 0 6px 14px -8px rgba(30,51,86,.18); }
       .rank-btn.active { border-color: var(--teal); background: var(--teal-tint); }
+      .rank-btn.dim { opacity: .55; }
+      .rank-btn .rk-top { display: flex; align-items: center; gap: 9px; }
+      .rank-btn .rk-track { display: block; height: 6px; border-radius: 99px; background: #EDF1F5; overflow: hidden; }
+      .rank-btn .rk-fill { display: block; height: 100%; border-radius: 99px; }
       .rank-btn .rk-dot { width: 11px; height: 11px; border-radius: 3px; flex: 0 0 auto; }
       .rank-btn .rk-name { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .rank-btn .rk-val { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13.5px; }
@@ -898,7 +936,7 @@
         <section class="screen" id="screen-visual3d" aria-labelledby="judul-3d">
           <div class="screen-head">
             <div>
-              <h2 id="judul-3d">Visualisasi 3D</h2>
+              <h2 id="judul-3d">Visualisasi 3D — Sistem Informatika Kesehatan &amp; SDM Faskes</h2>
               <p class="lede">Model tiga dimensi dari dataset aktif: setiap batang adalah total Jumlah SDM pada satu kelompok. Seret untuk memutar, gulir untuk memperbesar, arahkan kursor ke batang untuk detail, dan klik peringkat di kanan untuk menyorot batang.</p>
             </div>
           </div>
@@ -907,7 +945,18 @@
 
           <div class="viz3d-layout">
             <div>
+              <div class="viz-stats">
+                <div class="viz-stat"><div class="vs-num" id="viz-stat-total">-</div><div class="vs-lab">Total Jumlah SDM</div></div>
+                <div class="viz-stat"><div class="vs-num" id="viz-stat-rata">-</div><div class="vs-lab">Rata-rata SDM per baris</div></div>
+              </div>
+              <p class="table-note" id="viz-stat-sub" style="margin-top:-8px">Belum ada data untuk divisualkan.</p>
+              <div class="viz-highlight hidden" id="viz-highlight">
+                <span class="vh-dot" id="viz-highlight-dot"></span>
+                <span id="viz-highlight-text"></span>
+                <button class="btn small" id="viz-highlight-clear" type="button">Lepas sorotan</button>
+              </div>
               <div class="canvas-box" id="canvas-box">
+                <div class="viz-labels" id="viz-labels"></div>
                 <div class="viz-tooltip" id="viz-tooltip"></div>
                 <span class="canvas-hint">Seret: putar &middot; Roda mouse / cubit: zoom &middot; Klik batang: sorot</span>
               </div>
@@ -930,6 +979,17 @@
                       <button type="button" data-group="faskes">Jenis Faskes</button>
                       <button type="button" data-group="sdm">Jenis SDM</button>
                     </div>
+                  </div>
+                  <div>
+                    <label class="f-label">Susunan batang</label>
+                    <div class="seg" id="viz-layout-seg" role="group" aria-label="Susunan batang 3D">
+                      <button type="button" data-layout="klaster" class="active">Klaster</button>
+                      <button type="button" data-layout="baris">Baris</button>
+                    </div>
+                  </div>
+                  <div class="btn-row" style="align-items:center">
+                    <label style="display:flex;align-items:center;gap:7px;font-size:13.5px;cursor:pointer"><input type="checkbox" id="viz-wall" checked /> Dinding skala</label>
+                    <label style="display:flex;align-items:center;gap:7px;font-size:13.5px;cursor:pointer"><input type="checkbox" id="viz-shadows" checked /> Bayangan</label>
                   </div>
                   <div>
                     <label class="f-label" for="viz-skala">Skala tinggi batang: <span id="viz-skala-val" class="mono">1.0&times;</span></label>
@@ -2674,13 +2734,29 @@
       }
 
       /* ================= VISUALISASI 3D ================= */
+      /* Mesin 3D v0.5.0: diadaptasi dari file kiriman Mas
+         (dashboard_informatika_kesehatan_pemodelan_3d.html) — batang RoundedBox,
+         panggung studio, dinding skala, label angka terproyeksi, tooltip raycast,
+         peringkat klik-sorot dengan tween kamera, susunan klaster/baris.
+         Data TIDAK hardcode: semua angka dihitung live dari dataset aktif lewat
+         agregat() (PR #8). Pustaka tetap three.min.js r186 lokal, muat malas,
+         tanpa CDN (tanpa Tailwind, tanpa Google Fonts, tanpa unpkg). */
       var vizScene = null, vizCamera = null, vizRenderer = null, vizGroup3D = null;
-      var vizBars = [], vizSprites = [];
+      var vizStageGroup = null, vizWallGroup = null;
+      var vizBars = [];
+      var vizWallTicks = [];
+      var vizDisposable = [];
       var vizAnimId = null, vizAutoRotate = true;
-      var vizTheta = 0.72, vizPhi = 0.98, vizRadius = 30, vizTargetY = 3;
+      var vizTheta = 0.72, vizPhi = 0.98, vizRadius = 30, vizTargetY = 2.6;
+      var vizThetaT = 0.72, vizPhiT = 0.98, vizRadiusT = 30, vizTargetYT = 2.6;
       var vizDragging = false, vizLastX = 0, vizLastY = 0, vizMoved = false;
-      var vizRaycaster = null, vizPointer = null, vizHover = null;
+      var vizRaycaster = null, vizPointer = null, vizPointerIn = false, vizHover = null;
       var vizGroupsCache = [];
+      var vizShowWall = true, vizShowShadows = true, vizLayout = "klaster";
+      var vizMaxBarH = 11;
+      var vizContactTex = null;
+      var vizMouse = { x: 0, y: 0 };
+      var vizTempV = null;
 
       function rowsUntukViz() {
         if (state.vizDataset === "asli") return (state.contohAsli && state.contohAsli.rows) || (state.dataset ? state.dataset.rows : []);
@@ -2688,35 +2764,151 @@
         if (state.vizDataset === "bersih") return state.hasilBersih || [];
         return state.dataset ? state.dataset.rows : [];
       }
-      function buatSpriteTeks(teks, opsi) {
-        var fs = (opsi && opsi.size) || 44;
-        var c = document.createElement("canvas");
-        var ctx0 = c.getContext("2d");
-        ctx0.font = "600 " + fs + "px system-ui, sans-serif";
-        var w = Math.ceil(ctx0.measureText(teks).width) + 24;
-        c.width = w; c.height = fs + 30;
-        var ctx = c.getContext("2d");
-        ctx.font = "600 " + fs + "px system-ui, sans-serif";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        if (opsi && opsi.bg) {
-          ctx.fillStyle = opsi.bg;
-          ctx.beginPath();
-          var r = 14;
-          ctx.moveTo(r, 2); ctx.lineTo(c.width - r, 2); ctx.quadraticCurveTo(c.width - 2, 2, c.width - 2, r);
-          ctx.lineTo(c.width - 2, c.height - r); ctx.quadraticCurveTo(c.width - 2, c.height - 2, c.width - r, c.height - 2);
-          ctx.lineTo(r, c.height - 2); ctx.quadraticCurveTo(2, c.height - 2, 2, c.height - r);
-          ctx.lineTo(2, r); ctx.quadraticCurveTo(2, 2, r, 2); ctx.fill();
-        }
-        ctx.fillStyle = (opsi && opsi.color) || "#16294B";
-        ctx.fillText(teks, c.width / 2, c.height / 2 + 2);
-        var tex = new THREE.CanvasTexture(c);
-        tex.minFilter = THREE.LinearFilter;
-        var mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
-        var sp = new THREE.Sprite(mat);
-        var skala = (opsi && opsi.scale) || 0.011;
-        sp.scale.set(c.width * skala, c.height * skala, 1);
-        return sp;
+
+      /* Kotak ber-bevel (pengganti RoundedBoxGeometry addon, yang tidak ada di
+         three.min.js r186 non-modul): persegi bersudut membulat diekstrusi
+         vertikal dengan bevel, tinggi unit 1 lalu diskala per batang. */
+      function roundedBoxGeo(w, h, d, r, bev) {
+        var b = (bev === undefined) ? 0.05 : bev;
+        var s = new THREE.Shape();
+        var x = -w / 2, y = -d / 2;
+        s.moveTo(x + r, y);
+        s.lineTo(x + w - r, y);
+        s.quadraticCurveTo(x + w, y, x + w, y + r);
+        s.lineTo(x + w, y + d - r);
+        s.quadraticCurveTo(x + w, y + d, x + w - r, y + d);
+        s.lineTo(x + r, y + d);
+        s.quadraticCurveTo(x, y + d, x, y + d - r);
+        s.lineTo(x, y + r);
+        s.quadraticCurveTo(x, y, x + r, y);
+        var geo = new THREE.ExtrudeGeometry(s, {
+          depth: Math.max(0.02, h - b * 2), bevelEnabled: true,
+          bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 6, steps: 1
+        });
+        geo.rotateX(-Math.PI / 2);
+        geo.translate(0, b, 0);
+        return geo;
       }
+
+      /* Tekstur bayangan kontak lembut (radial gradient di kanvas, dari file kiriman). */
+      function buatTeksturBayangan() {
+        var c = document.createElement("canvas");
+        c.width = 128; c.height = 128;
+        var ctx = c.getContext("2d");
+        var grad = ctx.createRadialGradient(64, 64, 10, 64, 64, 60);
+        grad.addColorStop(0, "rgba(15, 23, 42, 0.28)");
+        grad.addColorStop(0.55, "rgba(15, 23, 42, 0.09)");
+        grad.addColorStop(1, "rgba(15, 23, 42, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+      }
+
+      /* Panggung studio arsitektural (dari file kiriman): pondasi, lempeng,
+         grid dua resolusi, bingkai, bayangan lembut di bawah panggung. */
+      function buildStage() {
+        vizStageGroup = new THREE.Group();
+        var W = 34, D = 30;
+        var under = new THREE.Mesh(
+          new THREE.BoxGeometry(W + 0.16, 0.22, D + 0.16),
+          new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.5, metalness: 0.15 })
+        );
+        under.position.y = -0.26;
+        under.receiveShadow = true;
+        vizStageGroup.add(under);
+        var slab = new THREE.Mesh(
+          new THREE.BoxGeometry(W, 0.26, D),
+          new THREE.MeshPhysicalMaterial({ color: 0xF8FAFC, roughness: 0.35, metalness: 0.02, clearcoat: 0.25, clearcoatRoughness: 0.3 })
+        );
+        slab.position.y = -0.13;
+        slab.receiveShadow = true;
+        vizStageGroup.add(slab);
+        var minor = new THREE.GridHelper(W - 0.4, 24, 0xCBD5E1, 0xE2E8F0);
+        minor.scale.z = (D - 0.4) / (W - 0.4);
+        minor.position.y = 0.003;
+        minor.material.transparent = true;
+        minor.material.opacity = 0.72;
+        vizStageGroup.add(minor);
+        var major = new THREE.GridHelper(W - 0.4, 8, 0x94A3B8, 0xCBD5E1);
+        major.scale.z = (D - 0.4) / (W - 0.4);
+        major.position.y = 0.006;
+        major.material.transparent = true;
+        major.material.opacity = 0.55;
+        vizStageGroup.add(major);
+        var border = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.BoxGeometry(W - 0.38, 0.01, D - 0.38)),
+          new THREE.LineBasicMaterial({ color: 0x94A3B8, transparent: true, opacity: 0.45 })
+        );
+        border.position.y = 0.008;
+        vizStageGroup.add(border);
+        var floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(16, 15),
+          new THREE.MeshBasicMaterial({ map: vizContactTex, transparent: true, opacity: 0.5, depthWrite: false })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -0.38;
+        vizStageGroup.add(floor);
+        vizScene.add(vizStageGroup);
+      }
+
+      /* Dinding skala belakang (dari file kiriman): tiang, panel, 4 garis
+         elevasi + label angka DOM yang diproyeksikan tiap frame. */
+      function buildScaleWall(maxVal) {
+        if (vizWallGroup) vizScene.remove(vizWallGroup);
+        vizWallTicks.forEach(function (t) { if (t.el) t.el.remove(); });
+        vizWallTicks = [];
+        var max = maxVal || 1;
+        vizWallGroup = new THREE.Group();
+        var backZ = -15.6, half = 15.5, H = vizMaxBarH + 0.6;
+        var postGeo = new THREE.CylinderGeometry(0.05, 0.05, H, 10);
+        var postMat = new THREE.MeshStandardMaterial({ color: 0x94A3B8, metalness: 0.35, roughness: 0.3 });
+        [-half, half].forEach(function (x) {
+          var p = new THREE.Mesh(postGeo, postMat);
+          p.position.set(x, H / 2, backZ);
+          vizWallGroup.add(p);
+        });
+        var panel = new THREE.Mesh(
+          new THREE.PlaneGeometry(half * 2, H),
+          new THREE.MeshPhysicalMaterial({ color: 0xF1F5F9, transparent: true, opacity: 0.28, roughness: 0.2, side: THREE.DoubleSide, depthWrite: false })
+        );
+        panel.position.set(0, H / 2, backZ);
+        vizWallGroup.add(panel);
+        var overlay = document.getElementById("viz-labels");
+        for (var i = 0; i <= 4; i++) {
+          var ratio = i / 4, y = ratio * vizMaxBarH;
+          var pts = [new THREE.Vector3(-half, y, backZ + 0.01), new THREE.Vector3(half, y, backZ + 0.01)];
+          vizWallGroup.add(new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints(pts),
+            new THREE.LineBasicMaterial({ color: i === 0 ? 0x64748B : 0x94A3B8, transparent: true, opacity: i === 0 ? 0.65 : 0.42 })
+          ));
+          if (i > 0) {
+            var el = document.createElement("div");
+            el.className = "scale-tick-label";
+            el.textContent = fmt(Math.round(ratio * max));
+            overlay.appendChild(el);
+            vizWallTicks.push({ pos: new THREE.Vector3(-half - 0.3, y, backZ), el: el });
+          }
+        }
+        vizWallGroup.visible = vizShowWall;
+        vizScene.add(vizWallGroup);
+      }
+
+      /* Posisi batang: susunan klaster podium (dari file kiriman) untuk
+         kelompok sedikit, baris grid rapi untuk kelompok banyak. */
+      var CLUSTER_POS = [[0, -3.4], [5, 1.4], [-5, 1.4], [-2.8, 6.6], [2.8, 6.6], [0, -6.8]];
+      function posisiBatang(i, n) {
+        if (vizLayout === "klaster" && n <= 6) {
+          var p = CLUSTER_POS[i % CLUSTER_POS.length];
+          return { x: p[0], z: p[1] };
+        }
+        var jarak = n > 30 ? 3.6 : 4.4;
+        var perBaris = Math.ceil(Math.sqrt(n));
+        var col = Math.floor(i / perBaris), rowI = i % perBaris;
+        var lebar = (perBaris - 1) * jarak;
+        var dalam = (Math.ceil(n / perBaris) - 1) * jarak;
+        return { x: rowI * jarak - lebar / 2, z: col * jarak - dalam / 2 };
+      }
+
       var threeSiap = null;
       function muatThree() {
         if (typeof THREE !== "undefined") return Promise.resolve();
@@ -2740,14 +2932,15 @@
         }
         try {
           vizScene = new THREE.Scene();
-          vizScene.background = new THREE.Color(0xF4F7FA);
           vizScene.fog = new THREE.Fog(0xF4F7FA, 55, 110);
           vizCamera = new THREE.PerspectiveCamera(46, 1, 0.1, 300);
-          vizRenderer = new THREE.WebGLRenderer({ antialias: true });
+          vizRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
           vizRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
           vizRenderer.shadowMap.enabled = true;
-          vizRenderer.shadowMap.type = THREE.PCFShadowMap;
+          vizRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
           vizRenderer.outputColorSpace = THREE.SRGBColorSpace;
+          vizRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+          vizRenderer.toneMappingExposure = 1.08;
           box.insertBefore(vizRenderer.domElement, box.firstChild);
 
           try {
@@ -2755,30 +2948,24 @@
             vizScene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
           } catch (envErr) { /* pencahayaan lampu tetap cukup tanpa environment map */ }
 
-          var hemi = new THREE.HemisphereLight(0xffffff, 0xC7D2DE, 0.75);
+          var hemi = new THREE.HemisphereLight(0xffffff, 0xDBEAFE, 0.85);
           vizScene.add(hemi);
-          var key = new THREE.DirectionalLight(0xffffff, 1.15);
-          key.position.set(14, 24, 10);
+          var key = new THREE.DirectionalLight(0xFFFBEB, 1.65);
+          key.position.set(7.5, 12.5, 8);
           key.castShadow = true;
           key.shadow.mapSize.set(2048, 2048);
+          key.shadow.camera.near = 1;
+          key.shadow.camera.far = 32;
           key.shadow.camera.left = -22; key.shadow.camera.right = 22;
           key.shadow.camera.top = 22; key.shadow.camera.bottom = -22;
+          key.shadow.bias = -0.0005;
           vizScene.add(key);
-          var rim = new THREE.DirectionalLight(0xBFE3DE, 0.35);
-          rim.position.set(-16, 10, -14);
+          var rim = new THREE.DirectionalLight(0x93C5FD, 0.7);
+          rim.position.set(-8, 6, -7);
           vizScene.add(rim);
 
-          var ground = new THREE.Mesh(
-            new THREE.CircleGeometry(60, 48),
-            new THREE.MeshStandardMaterial({ color: 0xE7EDF3, roughness: 1, metalness: 0 })
-          );
-          ground.rotation.x = -Math.PI / 2;
-          ground.position.y = -0.02;
-          ground.receiveShadow = true;
-          vizScene.add(ground);
-          var grid = new THREE.GridHelper(44, 22, 0xB9C8D8, 0xD3DEE9);
-          grid.position.y = 0.01;
-          vizScene.add(grid);
+          vizContactTex = buatTeksturBayangan();
+          buildStage();
 
           vizGroup3D = new THREE.Group();
           vizScene.add(vizGroup3D);
@@ -2817,18 +3004,19 @@
         });
         cv.addEventListener("pointermove", function (e) {
           var p = posisi(e);
+          vizPointerIn = !vizDragging;
+          vizMouse.x = p.x; vizMouse.y = p.y;
           if (vizDragging) {
             var dx = e.clientX - vizLastX, dy = e.clientY - vizLastY;
             if (Math.abs(dx) + Math.abs(dy) > 4) vizMoved = true;
-            vizTheta -= dx * 0.0075;
-            vizPhi -= dy * 0.005;
-            vizPhi = Math.max(0.18, Math.min(1.45, vizPhi));
+            vizThetaT -= dx * 0.0075;
+            vizPhiT -= dy * 0.005;
+            vizPhiT = Math.max(0.18, Math.min(1.45, vizPhiT));
             vizLastX = e.clientX; vizLastY = e.clientY;
             return;
           }
           vizPointer.x = (p.x / p.w) * 2 - 1;
           vizPointer.y = -(p.y / p.h) * 2 + 1;
-          periksaHover(p);
         });
         cv.addEventListener("pointerup", function (e) {
           vizDragging = false;
@@ -2838,70 +3026,57 @@
         });
         cv.addEventListener("pointerleave", function () {
           vizDragging = false;
-          setHover(null);
+          vizPointerIn = false;
+          vizHover = null;
           document.getElementById("viz-tooltip").style.display = "none";
         });
         cv.addEventListener("wheel", function (e) {
           e.preventDefault();
-          vizRadius += e.deltaY * 0.03;
-          vizRadius = Math.max(14, Math.min(58, vizRadius));
+          vizRadiusT += e.deltaY * 0.03;
+          vizRadiusT = Math.max(14, Math.min(58, vizRadiusT));
         }, { passive: false });
         var jarakAwal = 0;
         cv.addEventListener("touchmove", function (e) {
           if (e.touches.length === 2) {
             var d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
             if (jarakAwal) {
-              vizRadius -= (d - jarakAwal) * 0.05;
-              vizRadius = Math.max(14, Math.min(58, vizRadius));
+              vizRadiusT -= (d - jarakAwal) * 0.05;
+              vizRadiusT = Math.max(14, Math.min(58, vizRadiusT));
             }
             jarakAwal = d;
           }
         }, { passive: true });
         cv.addEventListener("touchend", function () { jarakAwal = 0; });
       }
-      function periksaHover(p) {
-        if (!vizRaycaster || !vizBars.length) return;
-        vizRaycaster.setFromCamera(vizPointer, vizCamera);
-        var kena = vizRaycaster.intersectObjects(vizBars, false);
-        var tt = document.getElementById("viz-tooltip");
-        if (kena.length) {
-          var m = kena[0].object;
-          setHover(m);
-          var g = m.userData;
-          tt.innerHTML = "<div class=\"tt-name\">" + escapeHTML(g.nama) + "</div>Total SDM: <span class=\"tt-val\">" + fmt(g.total) + "</span><br>" + fmt(g.baris) + " baris data &middot; rata-rata " + fmt(Math.round(g.total / Math.max(g.baris, 1))) + " per baris";
-          tt.style.display = "block";
-          tt.style.left = Math.min(p.x + 14, (document.getElementById("canvas-box").clientWidth || 300) - 200) + "px";
-          tt.style.top = Math.max(p.y - 10, 8) + "px";
-        } else {
-          setHover(null);
-          tt.style.display = "none";
-        }
-      }
-      function setHover(mesh) {
-        if (vizHover && vizHover !== mesh && vizHover.userData.nama !== state.vizSelected) {
-          vizHover.material.emissive.setHex(0x000000);
-        }
-        vizHover = mesh;
-        if (mesh) mesh.material.emissive.setHex(0x2A2118);
-      }
+
       function pilihBatang(nama, dariKanvas) {
         state.vizSelected = (state.vizSelected === nama && dariKanvas) ? null : nama;
-        vizBars.forEach(function (b) {
-          var aktif = b.userData.nama === state.vizSelected;
-          b.material.emissive.setHex(aktif ? 0x3A2A05 : 0x000000);
-          b.scale.x = aktif ? 1.14 : 1;
-          b.scale.z = aktif ? 1.14 : 1;
-        });
-        vizSprites.forEach(function (s) {
-          if (s.userData && s.userData.nama) s.visible = !state.vizSelected || s.userData.nama === state.vizSelected || s.userData.selalu;
-        });
+        var sel = null;
+        vizBars.forEach(function (b) { if (b.nama === state.vizSelected) sel = b; });
         document.querySelectorAll(".rank-btn").forEach(function (b) {
-          b.classList.toggle("active", b.dataset.nama === state.vizSelected);
+          var aktif = b.dataset.nama === state.vizSelected;
+          b.classList.toggle("active", aktif);
+          b.classList.toggle("dim", !!state.vizSelected && !aktif);
         });
-        var g = vizGroupsCache.filter(function (x) { return x.nama === state.vizSelected; })[0];
-        document.getElementById("rank-note").textContent = g
-          ? g.nama + ": total " + fmt(g.total) + " SDM dari " + fmt(g.baris) + " baris (rata-rata " + fmt(Math.round(g.total / Math.max(g.baris, 1))) + "). Klik lagi untuk melepas sorotan."
-          : "Klik nama kelompok atau batang 3D untuk menyorot satu kelompok.";
+        var pill = document.getElementById("viz-highlight");
+        if (sel) {
+          document.getElementById("viz-highlight-dot").style.background = sel.warna;
+          document.getElementById("viz-highlight-text").textContent = sel.nama + " — total " + fmt(sel.total) + " SDM dari " + fmt(sel.baris) + " baris (rata-rata " + fmt(Math.round(sel.total / Math.max(sel.baris, 1))) + " per baris).";
+          pill.classList.remove("hidden");
+          document.getElementById("rank-note").textContent = sel.nama + ": total " + fmt(sel.total) + " SDM dari " + fmt(sel.baris) + " baris. Klik lagi untuk melepas sorotan.";
+          var sudut = Math.atan2(sel.targetX, sel.targetZ);
+          var delta = sudut - vizThetaT;
+          while (delta > Math.PI) delta -= Math.PI * 2;
+          while (delta < -Math.PI) delta += Math.PI * 2;
+          vizThetaT += delta;
+          vizPhiT = 1.05;
+          vizRadiusT = 20;
+          vizTargetYT = Math.max(1.2, Math.min(5, sel.targetH * 0.35));
+        } else {
+          pill.classList.add("hidden");
+          document.getElementById("rank-note").textContent = "Klik nama kelompok atau batang 3D untuk menyorot satu kelompok.";
+          vizThetaT = 0.72; vizPhiT = 0.98; vizRadiusT = 30; vizTargetYT = 2.6;
+        }
       }
 
       function refreshViz3D() {
@@ -2919,72 +3094,127 @@
         var groups = agregat(rows, state.vizGroup);
         vizGroupsCache = groups;
 
-        /* bersihkan grup lama */
+        /* buang grup lama + sumber daya GPU-nya */
         while (vizGroup3D.children.length) {
           var ch = vizGroup3D.children.pop();
           vizGroup3D.remove(ch);
-          if (ch.geometry) ch.geometry.dispose();
-          if (ch.material) {
-            if (ch.material.map) ch.material.map.dispose();
-            ch.material.dispose();
-          }
         }
-        vizBars = []; vizSprites = [];
+        vizDisposable.forEach(function (o) { if (o && o.dispose) o.dispose(); });
+        vizDisposable = [];
+        vizBars = [];
+        document.getElementById("viz-labels").innerHTML = "";
+        vizWallTicks = [];
 
         var n = groups.length;
         var labelGrup = state.vizGroup === "provinsi" ? "provinsi" : state.vizGroup === "faskes" ? "jenis fasilitas" : "jenis SDM";
         if (!n) {
           document.getElementById("rank-list").innerHTML = "";
           document.getElementById("rank-note").textContent = "Tidak ada baris dengan Jumlah yang sah pada dataset ini.";
+          document.getElementById("viz-stat-total").textContent = "-";
+          document.getElementById("viz-stat-rata").textContent = "-";
+          document.getElementById("viz-stat-sub").textContent = "Tidak ada data untuk divisualkan.";
           return;
         }
         var maxTotal = groups[0].total || 1;
+        var totalSDM = groups.reduce(function (s, g) { return s + g.total; }, 0);
+        var totalBaris = groups.reduce(function (s, g) { return s + g.baris; }, 0);
         var skala = Number(document.getElementById("viz-skala").value) / 100;
-        var perBaris = Math.ceil(Math.sqrt(n));
-        var jarak = 4.4;
-        var lebarGrid = (perBaris - 1) * jarak;
+        buildScaleWall(maxTotal);
+        vizTargetYT = 2.6;
+
+        /* geometri unit (dibuat sekali per refresh, dipakai semua batang) */
+        var unitBarGeo = roundedBoxGeo(2.7, 1, 2.7, 0.12, 0.05);
+        var unitEdgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(2.8, 1, 2.8));
+        unitEdgeGeo.translate(0, 0.5, 0);
+        var plinthGeo = roundedBoxGeo(2.94, 0.09, 2.94, 0.03, 0.02);
+        var capGeo = roundedBoxGeo(2.64, 0.055, 2.64, 0.02, 0.015);
+        var ringGeo = new THREE.RingGeometry(0.72, 0.86, 40);
+        ringGeo.rotateX(-Math.PI / 2);
+        vizDisposable.push(unitBarGeo, unitEdgeGeo, plinthGeo, capGeo, ringGeo);
+        var overlay = document.getElementById("viz-labels");
+        var tAwal = performance.now();
 
         groups.forEach(function (g, i) {
-          var col = Math.floor(i / perBaris), rowI = i % perBaris;
-          var x = rowI * jarak - lebarGrid / 2;
-          var z = col * jarak - ((Math.ceil(n / perBaris) - 1) * jarak) / 2;
-          var tinggi = Math.max(0.35, (g.total / maxTotal) * 11 * skala);
           var warna = WARNA_KELOMPOK[i % WARNA_KELOMPOK.length];
-          var geo = new THREE.BoxGeometry(2.7, tinggi, 2.7);
-          geo.translate(0, tinggi / 2, 0);
-          var mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(warna), roughness: 0.42, metalness: 0.08 });
-          var mesh = new THREE.Mesh(geo, mat);
-          mesh.position.set(x, 0, z);
-          mesh.castShadow = true;
+          var pos = posisiBatang(i, n);
+          var root = new THREE.Group();
+          root.position.set(pos.x, 0, pos.z);
+
+          var cShadow = new THREE.Mesh(
+            new THREE.PlaneGeometry(2.1, 2.1),
+            new THREE.MeshBasicMaterial({ map: vizContactTex, transparent: true, opacity: 0.7, depthWrite: false })
+          );
+          cShadow.rotation.x = -Math.PI / 2;
+          cShadow.position.y = 0.01;
+          root.add(cShadow);
+
+          var plinth = new THREE.Mesh(plinthGeo, new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.35, metalness: 0.2 }));
+          plinth.position.y = 0.045;
+          plinth.castShadow = true;
+          plinth.receiveShadow = true;
+          root.add(plinth);
+
+          var ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(warna), transparent: true, opacity: 0, side: THREE.DoubleSide });
+          var ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.position.y = 0.016;
+          root.add(ring);
+
+          var mat = new THREE.MeshPhysicalMaterial({
+            color: new THREE.Color(warna), roughness: 0.22, metalness: 0.06,
+            clearcoat: 0.68, clearcoatRoughness: 0.16, transparent: true, opacity: 1
+          });
+          var mesh = new THREE.Mesh(unitBarGeo, mat);
+          mesh.position.y = 0.09;
+          mesh.castShadow = vizShowShadows;
           mesh.receiveShadow = true;
           mesh.userData = { nama: g.nama, total: g.total, baris: g.baris };
-          vizGroup3D.add(mesh);
-          vizBars.push(mesh);
+          root.add(mesh);
+          vizDisposable.push(mat, ringMat);
 
-          var alas = new THREE.Mesh(
-            new THREE.BoxGeometry(3.3, 0.14, 3.3),
-            new THREE.MeshStandardMaterial({ color: 0xD8E0E8, roughness: 0.9, metalness: 0 })
-          );
-          alas.position.set(x, 0.07, z);
-          alas.receiveShadow = true;
-          vizGroup3D.add(alas);
+          var edgeMat = new THREE.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.28 });
+          var edge = new THREE.LineSegments(unitEdgeGeo, edgeMat);
+          edge.position.y = 0.09;
+          root.add(edge);
+          vizDisposable.push(edgeMat);
 
-          var spVal = buatSpriteTeks(fmt(g.total), { size: 46, color: "#16294B", scale: 0.0105 });
-          spVal.position.set(x, tinggi + 0.95, z);
-          spVal.userData = { nama: g.nama };
-          vizGroup3D.add(spVal);
-          vizSprites.push(spVal);
+          var cap = new THREE.Mesh(capGeo, new THREE.MeshPhysicalMaterial({ color: 0xFFFFFF, roughness: 0.1, transparent: true, opacity: 0.85 }));
+          root.add(cap);
+          vizDisposable.push(cap.material);
 
-          var namaSingkat = g.nama.length > 16 ? g.nama.slice(0, 15) + "\u2026" : g.nama;
-          var spNama = buatSpriteTeks(namaSingkat, { size: 38, color: "#334155", scale: 0.0095 });
-          spNama.position.set(x, -0.75, z + 0.4);
-          spNama.userData = { nama: g.nama, selalu: true };
-          vizGroup3D.add(spNama);
-          vizSprites.push(spNama);
+          vizGroup3D.add(root);
+
+          var labelEl = document.createElement("div");
+          labelEl.className = "bar-label-3d";
+          labelEl.innerHTML = "<span class=\"bl-dot\" style=\"background:" + warna + "\"></span><span>" + fmt(g.total) + "</span>";
+          overlay.appendChild(labelEl);
+
+          var nameEl = null;
+          if (n <= 12) {
+            nameEl = document.createElement("div");
+            nameEl.className = "bar-name-3d";
+            nameEl.textContent = g.nama.length > 18 ? g.nama.slice(0, 17) + "…" : g.nama;
+            overlay.appendChild(nameEl);
+          }
+
+          var tinggi = Math.max(0.35, (g.total / maxTotal) * vizMaxBarH * skala);
+          vizBars.push({
+            nama: g.nama, total: g.total, baris: g.baris, rank: i + 1,
+            share: totalSDM ? (g.total / totalSDM) * 100 : 0,
+            warna: warna, baseColor: new THREE.Color(warna),
+            root: root, mesh: mesh, mat: mat, edge: edge, edgeMat: edgeMat,
+            cap: cap, ring: ring, ringMat: ringMat,
+            labelEl: labelEl, nameEl: nameEl,
+            curH: 0.05, targetH: tinggi, targetX: pos.x, targetZ: pos.z, t0: tAwal + i * 60
+          });
         });
-        vizTargetY = 2.6;
 
-        /* peringkat */
+        /* kartu ringkasan (dari file kiriman: Total Jumlah SDM, Rata-rata SDM/Unit) */
+        document.getElementById("viz-stat-total").textContent = fmt(totalSDM);
+        document.getElementById("viz-stat-rata").textContent = fmt(Math.round(totalSDM / Math.max(totalBaris, 1)));
+        document.getElementById("viz-stat-sub").textContent = fmt(totalBaris) + " baris data · " + n + " kelompok · " +
+          (state.vizDataset === "aktif" ? (state.dataset ? state.dataset.nama : "-") : state.vizDataset === "asli" ? "data_asli.csv" : state.vizDataset === "dummy" ? "data_dummy.csv" : "hasil bersih") + ".";
+
+        /* peringkat (dari file kiriman: nama + nilai + batang mini, klik menyorot) */
         document.getElementById("rank-sub").textContent = "Total Jumlah per " + labelGrup + ", terbesar ke terkecil. Dataset: " +
           (state.vizDataset === "aktif" ? (state.dataset ? state.dataset.nama : "-") : state.vizDataset === "asli" ? "data_asli.csv" : state.vizDataset === "dummy" ? "data_dummy.csv" : "hasil bersih") + ".";
         var ol = document.getElementById("rank-list");
@@ -2995,8 +3225,11 @@
           b.type = "button";
           b.className = "rank-btn" + (state.vizSelected === g.nama ? " active" : "");
           b.dataset.nama = g.nama;
-          b.innerHTML = "<span class=\"rk-dot\" style=\"background:" + WARNA_KELOMPOK[i % WARNA_KELOMPOK.length] + "\"></span>" +
-            "<span class=\"rk-name\">" + (i + 1) + ". " + escapeHTML(g.nama) + "</span><span class=\"rk-val\">" + fmt(g.total) + "</span>";
+          var pct = Math.max(8, (g.total / maxTotal) * 100);
+          var w = WARNA_KELOMPOK[i % WARNA_KELOMPOK.length];
+          b.innerHTML = "<span class=\"rk-top\"><span class=\"rk-dot\" style=\"background:" + w + "\"></span>" +
+            "<span class=\"rk-name\">" + (i + 1) + ". " + escapeHTML(g.nama) + "</span><span class=\"rk-val\">" + fmt(g.total) + "</span></span>" +
+            "<span class=\"rk-track\"><span class=\"rk-fill\" style=\"width:" + pct + "%;background:" + w + "\"></span></span>";
           b.addEventListener("click", function () { pilihBatang(g.nama, false); });
           li.appendChild(b);
           ol.appendChild(li);
@@ -3006,22 +3239,112 @@
         if (state.vizSelected) pilihBatang(state.vizSelected, false);
       }
 
-      var vizClock = null;
       function loopViz() {
         vizAnimId = requestAnimationFrame(loopViz);
         if (!vizScene) return;
         var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (vizAutoRotate && !vizDragging && !reduce) vizTheta += 0.0028;
+        if (vizAutoRotate && !vizDragging && !reduce && !state.vizSelected) vizThetaT += 0.0028;
+        vizTheta += (vizThetaT - vizTheta) * 0.09;
+        vizPhi += (vizPhiT - vizPhi) * 0.09;
+        vizRadius += (vizRadiusT - vizRadius) * 0.09;
+        vizTargetY += (vizTargetYT - vizTargetY) * 0.09;
         vizCamera.position.set(
           Math.sin(vizTheta) * Math.sin(vizPhi) * vizRadius,
           Math.cos(vizPhi) * vizRadius + vizTargetY,
           Math.cos(vizTheta) * Math.sin(vizPhi) * vizRadius
         );
         vizCamera.lookAt(0, vizTargetY, 0);
+
+        /* hover raycast tiap frame (dari file kiriman): tooltip kaya di kursor */
+        if (vizPointerIn && vizRaycaster && vizBars.length) {
+          vizRaycaster.setFromCamera(vizPointer, vizCamera);
+          var meshes = vizBars.map(function (b) { return b.mesh; });
+          var kena = vizRaycaster.intersectObjects(meshes, false);
+          var tt = document.getElementById("viz-tooltip");
+          if (kena.length) {
+            var b0 = null;
+            vizBars.forEach(function (b) { if (b.mesh === kena[0].object) b0 = b; });
+            if (b0) {
+              vizHover = kena[0].object;
+              tt.innerHTML = "<div class=\"tt-name\">Peringkat #" + b0.rank + " · " + escapeHTML(b0.nama) + "</div>Total SDM: <span class=\"tt-val\">" + fmt(b0.total) + "</span><br>Pangsa: " + fmt(Math.round(b0.share * 10) / 10) + "% &middot; " + fmt(b0.baris) + " baris data &middot; rata-rata " + fmt(Math.round(b0.total / Math.max(b0.baris, 1))) + " per baris";
+              tt.style.display = "block";
+              var box = document.getElementById("canvas-box");
+              tt.style.left = Math.min(vizMouse.x + 14, (box.clientWidth || 300) - 210) + "px";
+              tt.style.top = Math.max(vizMouse.y - 10, 8) + "px";
+              vizRenderer.domElement.style.cursor = "pointer";
+            }
+          } else {
+            vizHover = null;
+            tt.style.display = "none";
+            vizRenderer.domElement.style.cursor = "grab";
+          }
+        }
+
+        if (!vizTempV) vizTempV = new THREE.Vector3();
+        var boxW = document.getElementById("canvas-box").clientWidth || 600;
+        var boxH = vizRenderer.domElement.clientHeight || 460;
+        for (var i = 0; i < vizBars.length; i++) {
+          var b = vizBars[i];
+          /* animasi masuk berbasis waktu (bukan frame): batang ke-i mulai
+             60ms setelah sebelumnya, tumbuh 600ms ease-out — total maks
+             ~2,8 detik apa pun frame rate perangkat */
+          var pAnim = Math.min(1, Math.max(0, (performance.now() - b.t0) / 600));
+          b.curH = Math.max(0.05, b.targetH * (1 - Math.pow(1 - pAnim, 3)));
+          b.root.position.x += (b.targetX - b.root.position.x) * 0.11;
+          b.root.position.z += (b.targetZ - b.root.position.z) * 0.11;
+
+          var isSel = state.vizSelected === b.nama;
+          var isHov = vizHover && vizHover.userData.nama === b.nama;
+          var isDim = state.vizSelected !== null && !isSel && !isHov;
+          var targetScale = isSel ? 1.06 : isHov ? 1.035 : 1;
+          b.mesh.scale.x += (targetScale - b.mesh.scale.x) * 0.14;
+          b.mesh.scale.z += (targetScale - b.mesh.scale.z) * 0.14;
+          b.mesh.scale.y = Math.max(0.02, b.curH);
+          b.edge.scale.copy(b.mesh.scale);
+          b.cap.position.y = 0.09 + b.curH + 0.03;
+          b.cap.scale.set(targetScale, 1, targetScale);
+
+          var targetOp = isDim ? 0.28 : 1;
+          b.mat.opacity += (targetOp - b.mat.opacity) * 0.14;
+          b.edgeMat.opacity += ((isSel || isHov ? 0.55 : isDim ? 0.08 : 0.26) - b.edgeMat.opacity) * 0.14;
+          var targetEm = isSel ? 0.22 : isHov ? 0.14 : 0;
+          b.mat.emissive.copy(b.baseColor);
+          b.mat.emissiveIntensity += (targetEm - b.mat.emissiveIntensity) * 0.14;
+          var targetRing = isSel ? 0.85 : isHov ? 0.45 : 0;
+          b.ringMat.opacity += (targetRing - b.ringMat.opacity) * 0.15;
+          var pulse = isSel ? 1.04 + Math.sin(performance.now() * 0.004) * 0.04 : 1;
+          b.ring.scale.setScalar(pulse);
+
+          /* label angka di puncak batang, terproyeksi ke layar (dari file kiriman) */
+          vizTempV.set(b.root.position.x, 0.09 + b.curH + 0.22, b.root.position.z);
+          vizTempV.project(vizCamera);
+          b.labelEl.style.left = ((vizTempV.x * 0.5 + 0.5) * boxW) + "px";
+          b.labelEl.style.top = ((-vizTempV.y * 0.5 + 0.5) * boxH) + "px";
+          b.labelEl.style.opacity = isDim ? "0.35" : "1";
+          b.labelEl.style.zIndex = isSel || isHov ? "18" : "10";
+          if (b.nameEl) {
+            vizTempV.set(b.root.position.x, -0.35, b.root.position.z + 0.4);
+            vizTempV.project(vizCamera);
+            b.nameEl.style.left = ((vizTempV.x * 0.5 + 0.5) * boxW) + "px";
+            b.nameEl.style.top = ((-vizTempV.y * 0.5 + 0.5) * boxH) + "px";
+            b.nameEl.style.opacity = isDim ? "0.35" : "1";
+          }
+        }
+
+        /* label angka dinding skala, terproyeksi ke layar */
+        for (var j = 0; j < vizWallTicks.length; j++) {
+          var t = vizWallTicks[j];
+          if (!vizShowWall) { t.el.style.opacity = "0"; continue; }
+          vizTempV.copy(t.pos).project(vizCamera);
+          t.el.style.left = ((vizTempV.x * 0.5 + 0.5) * boxW) + "px";
+          t.el.style.top = ((-vizTempV.y * 0.5 + 0.5) * boxH) + "px";
+          t.el.style.opacity = "0.85";
+        }
+
         vizRenderer.render(vizScene, vizCamera);
       }
 
-            document.getElementById("viz-dataset").addEventListener("change", async function () {
+      document.getElementById("viz-dataset").addEventListener("change", async function () {
         state.vizDataset = this.value;
         state.vizSelected = null;
         if ((state.vizDataset === "asli" && !state.contohAsli) || (state.vizDataset === "dummy" && !state.contohDummy)) {
@@ -3046,8 +3369,29 @@
           refreshViz3D();
         });
       });
+      document.getElementById("viz-layout-seg").querySelectorAll("button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.getElementById("viz-layout-seg").querySelectorAll("button").forEach(function (x) { x.classList.remove("active"); });
+          b.classList.add("active");
+          vizLayout = b.dataset.layout;
+          vizBars.forEach(function (bar, idx) {
+            var p = posisiBatang(idx, vizBars.length);
+            bar.targetX = p.x;
+            bar.targetZ = p.z;
+          });
+        });
+      });
+      document.getElementById("viz-wall").addEventListener("change", function () {
+        vizShowWall = this.checked;
+        if (vizWallGroup) vizWallGroup.visible = vizShowWall;
+      });
+      document.getElementById("viz-shadows").addEventListener("change", function () {
+        vizShowShadows = this.checked;
+        if (vizRenderer) vizRenderer.shadowMap.enabled = vizShowShadows;
+        vizBars.forEach(function (b) { b.mesh.castShadow = vizShowShadows; });
+      });
       document.getElementById("viz-skala").addEventListener("input", function () {
-        document.getElementById("viz-skala-val").textContent = (Number(this.value) / 100).toFixed(1) + "\u00D7";
+        document.getElementById("viz-skala-val").textContent = (Number(this.value) / 100).toFixed(1) + "×";
         refreshViz3D();
       });
       document.getElementById("viz-rotate").addEventListener("click", function () {
@@ -3057,11 +3401,12 @@
         this.setAttribute("aria-pressed", String(vizAutoRotate));
       });
       function setView(theta, phi, radius) {
-        vizTheta = theta; vizPhi = phi; vizRadius = radius;
+        vizThetaT = theta; vizPhiT = phi; vizRadiusT = radius; vizTargetYT = 2.6;
       }
       document.getElementById("viz-view-depan").addEventListener("click", function () { setView(0, 1.25, 34); });
       document.getElementById("viz-view-atas").addEventListener("click", function () { setView(0.72, 0.22, 34); });
       document.getElementById("viz-view-iso").addEventListener("click", function () { setView(0.72, 0.98, 30); });
+      document.getElementById("viz-highlight-clear").addEventListener("click", function () { pilihBatang(null, false); });
 
       /* ================= Inisialisasi ================= */
       segarkanLiveDummy();
