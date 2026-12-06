@@ -219,6 +219,23 @@ async fn bersihkan_contoh_csv(
         .into_response())
 }
 
+/// Data contoh yang sudah dibersihkan, sebagai JSON (dipakai Dashboard M14
+/// dan Laporan Analisis). Sama seperti /api/bersihkan-contoh, tapi hasilnya
+/// JSON HasilBersih, bukan file CSV.
+async fn bersihkan_contoh_json(
+    Query(param): Query<HashMap<String, String>>,
+) -> Result<Json<HasilBersih>, (StatusCode, Json<serde_json::Value>)> {
+    let contoh = param.get("contoh").map(|s| s.as_str()).unwrap_or("dummy");
+    let teks = if contoh == "asli" {
+        CONTOH_ASLI
+    } else {
+        CONTOH_DUMMY
+    };
+    let strategi =
+        StrategiMissing::dari_teks(param.get("strategi").map(|s| s.as_str()).unwrap_or("hapus"));
+    bersihkan_dari_teks(teks, strategi).map(Json).map_err(galat)
+}
+
 async fn buat_dummy_api(
     Json(minta): Json<MintaDummy>,
 ) -> Result<Json<HasilDummy>, (StatusCode, Json<serde_json::Value>)> {
@@ -270,6 +287,7 @@ async fn main() {
         .route("/api/bersihkan-csv", post(bersihkan_csv))
         .route("/api/bersihkan", post(bersihkan_multipart))
         .route("/api/bersihkan-contoh", get(bersihkan_contoh_csv))
+        .route("/api/bersihkan-contoh-json", get(bersihkan_contoh_json))
         .route("/api/dummy", post(buat_dummy_api))
         .layer(CompressionLayer::new());
 
@@ -281,4 +299,27 @@ async fn main() {
     println!("inforkesrust jalan di http://{alamat}");
     let listener = tokio::net::TcpListener::bind(alamat).await.unwrap();
     axum::serve(listener, app).await.unwrap();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn contoh_json_dummy_dibersihkan_jadi_325_baris() {
+        let hasil = bersihkan_dari_teks(CONTOH_DUMMY, StrategiMissing::Hapus).unwrap();
+        assert_eq!(hasil.sebelum.total_kesalahan, 31);
+        assert_eq!(hasil.baris_bersih.len(), 325);
+        assert_eq!(hasil.sesudah.total_kesalahan, 0);
+        assert!(!hasil.csv_bersih.is_empty());
+        assert!(!hasil.log.is_empty());
+    }
+
+    #[test]
+    fn contoh_json_asli_tetap_342_baris_bersih() {
+        let hasil = bersihkan_dari_teks(CONTOH_ASLI, StrategiMissing::Hapus).unwrap();
+        assert_eq!(hasil.sebelum.total_kesalahan, 0);
+        assert_eq!(hasil.baris_bersih.len(), 342);
+        assert_eq!(hasil.sesudah.total_kesalahan, 0);
+    }
 }

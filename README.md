@@ -1,4 +1,4 @@
-# InforkesRust — Aplikasi Pengolahan Data Kesehatan (Minggu 13)
+# InforkesRust — Aplikasi Pengolahan Data Kesehatan (Minggu 13 dan 14)
 
 Aplikasi pengolahan data kesehatan Kelompok 1, mata kuliah Informatika
 Kesehatan (AK045238, Bu Emellika Rahmayana, kelas 2IA13 Gunadarma).
@@ -13,7 +13,7 @@ Laboratorium Medik, Tenaga Psikologi Klinis, Tenaga Keterapian Fisik.
 
 Kolom dataset: Provinsi, Jenis Fasilitas Kesehatan, Jenis SDM, Jumlah.
 
-## Fitur (Minggu 13 saja)
+## Fitur
 
 1. Unggah dataset CSV, atau muat data contoh (data asli bersih / data dummy).
 2. Tampilkan data yang dimasukkan sebagai tabel.
@@ -29,9 +29,31 @@ Kolom dataset: Provinsi, Jenis Fasilitas Kesehatan, Jenis SDM, Jumlah.
 6. Tab Buat Data Dummy: buat data dummy dari data asli dengan 5 jenis
    kesalahan sengaja (missing, duplikat, format, tipe, nilai tidak valid),
    lengkap dengan dokumentasi kesalahannya.
+7. Alur interaktif 4 langkah di atas layar utama (Unggah Data, Periksa
+   Kualitas, Bersihkan, Dashboard M14 & Unduh): tiap langkah adalah tombol
+   nyata yang menjalankan aksinya, menampilkan status nyata dari data
+   (mis. "31 kesalahan", "325 baris bersih"), dan langkah yang
+   prasyaratnya belum ada tetap nonaktif.
+8. Dashboard M14: kartu ringkasan (total SDM tercatat, provinsi tercakup,
+   jenis SDM, jenis fasilitas, skor kebersihan data), grafik perbandingan
+   per jenis SDM, per jenis fasilitas, dan distribusi antarprovinsi, 5
+   provinsi tertinggi dan 5 terendah, tabel data, plus filter interaktif
+   (provinsi, jenis SDM, fasilitas) yang menghitung ulang semua kartu,
+   grafik, peringkat, dan tabel. Sumber datanya adalah data bersih yang
+   sedang aktif; kalau belum dibersihkan, dashboard memakai data contoh
+   yang sudah dibersihkan server.
+9. Laporan Analisis: penjelasan hasil analisis deskriptif yang dihitung
+   langsung dari data bersih aktif (total dan rata-rata per provinsi,
+   perbandingan ketiga SDM dengan pangsa persen, provinsi tertinggi dan
+   terendah, distribusi per fasilitas, kesimpulan). Tombol "Cetak /
+   Simpan sebagai PDF" memakai cetak browser.
 
-Dashboard Power BI Minggu 14 adalah langkah berikutnya dan belum ada di
-repo ini.
+Catatan jujur: Dashboard M14 di atas adalah dashboard interaktif di
+dalam aplikasi ini, bukan file Power BI (.pbix). File .pbix tidak bisa
+dibuat dari VM ini (butuh Power BI Desktop di Windows). Data contoh
+juga berstruktur tiruan SATUSEHAT, bukan data asli dari portal; data
+asli tetap harus diunduh dari portal SATUSEHAT Data lalu diunggah
+lewat aplikasi.
 
 ## Logika: sama dengan aplikasi Python
 
@@ -169,6 +191,8 @@ domain, dan belum disiapkan di sini.
 - `POST /api/bersihkan-csv?strategi=hapus|nol|median` — body CSV mentah
 - `POST /api/bersihkan` — multipart field `file` + field `strategi`
 - `GET /api/bersihkan-contoh?contoh=dummy&strategi=hapus` — unduh CSV bersih
+- `GET /api/bersihkan-contoh-json?contoh=dummy&strategi=hapus` — JSON hasil
+  bersih data contoh (dipakai Dashboard M14 dan Laporan Analisis)
 - `POST /api/dummy` — JSON `{missing, duplikat, format, tipe, invalid, seed}`,
   balasan JSON baris dummy + dokumentasi + CSV + laporan
 

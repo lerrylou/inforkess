@@ -1,8 +1,8 @@
 [package]
 name = "inforkesrust"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
-description = "Aplikasi Pengolahan Data Kesehatan, Informatika Kesehatan Kelompok 1 (Minggu 13). Rust + Axum, satu binary."
+description = "Aplikasi Pengolahan Data Kesehatan, Informatika Kesehatan Kelompok 1 (Minggu 13 dan 14). Rust + Axum, satu binary."
 license = "MIT"
 
 [[bin]]
