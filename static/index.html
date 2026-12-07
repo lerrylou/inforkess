@@ -715,7 +715,7 @@
             <div class="dropzone" id="dropzone">
               <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg>
               <p class="dz-title">Seret file CSV atau Excel (.xlsx) ke sini, atau pilih dari perangkat</p>
-              <p class="dz-sub">File CSV atau Excel (.xlsx) dengan 4 kolom berikut. Baris pertama berisi nama kolom; kalau nama kolom CSV berbeda, petakan dulu di panel Pemetaan Kolom yang muncul.</p>
+              <p class="dz-sub">File CSV atau Excel (.xlsx) dengan 4 kolom berikut. Baris pertama berisi nama kolom; kalau nama kolom CSV atau Excel berbeda, petakan dulu di panel Pemetaan Kolom yang muncul.</p>
               <div class="kolom-chips">
                 <span class="chip">Provinsi</span>
                 <span class="chip">Jenis Fasilitas Kesehatan</span>
@@ -1553,18 +1553,26 @@
         var data = await panggilAPI("/api/bersihkan-csv?strategi=" + encodeURIComponent(strategi), { method: "POST", headers: { "Content-Type": "text/plain; charset=utf-8" }, body: teks });
         return { sebelum: data.sebelum, sesudah: data.sesudah, log: data.log, rows: data.baris_bersih.map(barisServerKeApp), csv: data.csv_bersih };
       }
-      async function apiPeriksaMultipart(file) {
+      async function apiPeriksaMultipart(file, pemetaan) {
         var form = new FormData();
         form.append("file", file);
+        if (pemetaan) form.append("pemetaan", JSON.stringify(pemetaan));
         var data = await panggilAPI("/api/periksa", { method: "POST", body: form });
         return { rows: data.baris.map(barisServerKeApp), laporan: data.laporan };
       }
-      async function apiBersihkanMultipart(file, strategi) {
+      async function apiBersihkanMultipart(file, strategi, pemetaan) {
         var form = new FormData();
         form.append("file", file);
         form.append("strategi", strategi);
+        if (pemetaan) form.append("pemetaan", JSON.stringify(pemetaan));
         var data = await panggilAPI("/api/bersihkan", { method: "POST", body: form });
         return { sebelum: data.sebelum, sesudah: data.sesudah, log: data.log, rows: data.baris_bersih.map(barisServerKeApp), csv: data.csv_bersih };
+      }
+      async function apiKolom(file) {
+        var form = new FormData();
+        form.append("file", file);
+        var data = await panggilAPI("/api/kolom", { method: "POST", body: form });
+        return data.kolom;
       }
       async function apiDummy(params) {
         var data = await panggilAPI("/api/dummy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(params) });
@@ -1605,6 +1613,7 @@
         contohAsli: null,
         contohDummy: null,
         pemetaan: null,
+        pemetaanXlsx: null,
         pipeStep: 0,
         pipeDone: false,
         vizGroup: "provinsi",
@@ -2089,6 +2098,7 @@
         tampilkanAlert(el.alert, "error", "<strong>File tidak bisa dimuat.</strong> " + pesan + " Kolom yang benar adalah: Provinsi, Jenis Fasilitas Kesehatan, Jenis SDM, Jumlah.");
       }
             async function periksaTeksCSV(teks, nama) {
+        state.pemetaanXlsx = null;
         tampilkanAlert(el.alert, "loading", "<span class=\"spinner\"></span>Memeriksa data di server...");
         try {
           var hasil = await apiPeriksaCSV(teks);
@@ -2150,7 +2160,8 @@
       /**
        * Tampilkan panel pemetaan kolom untuk CSV yang headernya tidak sama
        * dengan keempat kolom standar. Kalau header sudah standar, langsung
-       * periksa seperti biasa. XLSX tidak lewat sini (headernya dibaca server).
+       * periksa seperti biasa. XLSX memakai tampilkanPemetaanXlsx
+       * (headernya dibaca server lewat /api/kolom).
        */
       function tampilkanPemetaan(teks, nama) {
         var barisPertama = teks.split(/\r?\n/).find(function (b) { return b.trim() !== ""; });
@@ -2158,7 +2169,7 @@
         var header = pecahHeaderCsv(barisPertama);
         var sudahStandar = KOLOM_STANDAR.every(function (k) { return header.indexOf(k) >= 0; });
         if (sudahStandar) { periksaTeksCSV(teks, nama); return; }
-        state.pemetaan = { teks: teks, nama: nama, header: header };
+        state.pemetaan = { mode: "csv", teks: teks, nama: nama, header: header };
         var wadah = document.getElementById("pemetaan-baris");
         wadah.innerHTML = header.map(function (h, i) {
           var tebak = tebakPemetaan(h);
@@ -2190,6 +2201,15 @@
           galatEl.classList.remove("hidden");
           return;
         }
+        if (p.mode === "xlsx") {
+          var pemetaan = {};
+          p.header.forEach(function (h, i) { if (dipilih[i]) pemetaan[h] = dipilih[i]; });
+          state.pemetaanXlsx = pemetaan;
+          var file = p.file;
+          sembunyikanPemetaan();
+          periksaFileXlsx(file, pemetaan);
+          return;
+        }
         var headerBaru = p.header.map(function (h, i) { return kutipCsv(dipilih[i] || h); }).join(",");
         var akhirBaris = p.teks.indexOf("\n");
         var teksBaru = headerBaru + (akhirBaris === -1 ? "" : p.teks.slice(akhirBaris));
@@ -2197,15 +2217,55 @@
         periksaTeksCSV(teksBaru, p.nama);
       }
 
+      /** Periksa file Excel, dengan pemetaan kalau ada. */
+      function periksaFileXlsx(file, pemetaan) {
+        tampilkanAlert(el.alert, "loading", "<span class=\"spinner\"></span>Memeriksa file Excel di server...");
+        apiPeriksaMultipart(file, pemetaan).then(function (hasil) {
+          if (!hasil.rows.length) { galatUnggah("Tidak ada baris data di dalam file."); return; }
+          muatDataset(file.name, hasil.rows, hasil.laporan);
+          state.isXlsx = true;
+          state.file = file;
+        }).catch(function (e) { galatUnggah(escapeHTML(e.message)); });
+      }
+
+      /**
+       * Baca header file Excel lewat /api/kolom. Kalau header sudah standar,
+       * langsung periksa; kalau tidak, tampilkan panel Pemetaan Kolom.
+       */
+      function pratinjauKolomXlsx(file) {
+        tampilkanAlert(el.alert, "loading", "<span class=\"spinner\"></span>Membaca header file Excel...");
+        apiKolom(file).then(function (kolom) {
+          var sudahStandar = KOLOM_STANDAR.every(function (k) {
+            return kolom.some(function (h) { return h.trim().toLowerCase() === k.toLowerCase(); });
+          });
+          if (sudahStandar) {
+            periksaFileXlsx(file);
+          } else {
+            sembunyikanAlert(el.alert);
+            tampilkanPemetaanXlsx(kolom, file);
+          }
+        }).catch(function (e) { galatUnggah(escapeHTML(e.message)); });
+      }
+
+      function tampilkanPemetaanXlsx(header, file) {
+        state.pemetaan = { mode: "xlsx", header: header, file: file };
+        var wadah = document.getElementById("pemetaan-baris");
+        wadah.innerHTML = header.map(function (h, i) {
+          var tebak = tebakPemetaan(h);
+          var opsi = ['<option value="">Abaikan</option>'].concat(KOLOM_STANDAR.map(function (k) {
+            return "<option value=\"" + escapeHTML(k) + "\"" + (k === tebak ? " selected" : "") + ">" + escapeHTML(k) + "</option>";
+          })).join("");
+          return "<div class=\"pemetaan-baris\"><span class=\"nama-kolom\">" + escapeHTML(h || "(kolom kosong)") + "</span><select id=\"peta-" + i + "\" aria-label=\"Petakan kolom " + escapeHTML(h) + "\">" + opsi + "</select></div>";
+        }).join("");
+        document.getElementById("pemetaan-galat").classList.add("hidden");
+        document.getElementById("pemetaan-panel").classList.remove("hidden");
+        document.getElementById("pemetaan-panel").scrollIntoView({ block: "nearest" });
+      }
+
       function prosesFile(file) {
+        state.pemetaanXlsx = null;
         if (/\.xlsx$/i.test(file.name)) {
-          tampilkanAlert(el.alert, "loading", "<span class=\"spinner\"></span>Memeriksa file Excel di server...");
-          apiPeriksaMultipart(file).then(function (hasil) {
-            if (!hasil.rows.length) { galatUnggah("Tidak ada baris data di dalam file."); return; }
-            muatDataset(file.name, hasil.rows, hasil.laporan);
-            state.isXlsx = true;
-            state.file = file;
-          }).catch(function (e) { galatUnggah(escapeHTML(e.message)); });
+          pratinjauKolomXlsx(file);
           return;
         }
         if (!/\.csv$/i.test(file.name)) {
@@ -2402,7 +2462,7 @@
         tampilkanAlert("clean-alert", "loading", "<span class=\"spinner\"></span>Membersihkan data...");
         try {
           var hasil = (state.isXlsx && state.file)
-            ? await apiBersihkanMultipart(state.file, strategi)
+            ? await apiBersihkanMultipart(state.file, strategi, state.pemetaanXlsx)
             : await apiBersihkanCSV(keCSV(state.dataset.rows), strategi);
           state.hasilBersih = hasil.rows;
           state.csvBersih = hasil.csv;
