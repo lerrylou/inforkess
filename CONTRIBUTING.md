@@ -42,3 +42,21 @@ linter atau skip test supaya CI hijau.
 Buka issue pakai template Bug Report. Tulis langkah yang bisa diulang,
 apa yang terjadi, dan apa yang seharusnya terjadi. Kalau bisa, sertakan
 cuplikan log atau tangkapan layar.
+
+## Aturan
+
+- Jangan ubah file workflow GitHub (`.github/workflows`).
+- Jangan karang data. Pakai data contoh yang sudah ada di repo.
+- Ikuti `DESIGN.md`: navy dan teal saja.
+- Jangan hapus fitur yang sudah ada.
+
+## Yang bisa dibantu
+
+- Tambah tes.
+- Rapikan docs.
+
+## Sesudah merge
+
+- Merge dilakukan maintainer pakai merge commit setelah review.
+- Merge bukan berarti langsung live di VPS. Deploy tetap menunggu
+  perintah maintainer.
